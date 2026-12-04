@@ -101,7 +101,7 @@ const phraseBank = phraseOpeningsNew.flatMap(opening =>
     phraseEndingsNew.map(ending => `${opening}, ${middle}. ${ending}`)
   )
 );
-const PHRASE_MAP_KEY = "lilium-unique-phrases-v1";
+const PHRASE_MAP_KEY = "lilium-unique-phrases-v2";
 let phraseAssignments = (() => {
   try {
     return JSON.parse(localStorage.getItem(PHRASE_MAP_KEY)) || { next: 0, byId: {} };
@@ -490,6 +490,7 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<React.StrictMode><App /></React.StrictMode>);
+
 
 
 
