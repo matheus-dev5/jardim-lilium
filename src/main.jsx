@@ -26,6 +26,124 @@ const phraseEndings = [
   "— e que isso seja suficiente por hoje.", "— como a luz atravessando as folhas.",
   "— uma pequena coisa bonita de cada vez."
 ];
+const phraseWhispers = [
+  "Há beleza nas pausas que ninguém vê.",
+  "Nem todo florescer faz barulho.",
+  "Algumas delicadezas ficam com a gente.",
+  "Que a ternura encontre espaço nos seus dias.",
+  "Até o caminho mais longo começa em silêncio.",
+  "Há luz que chega sem pedir licença.",
+  "Guarde este instante como quem guarda uma pétala.",
+  "Você pode recomeçar quantas vezes precisar.",
+  "Que o mundo seja gentil com seus sonhos.",
+  "Nem toda resposta precisa chegar hoje.",
+  "Há encontros que continuam mesmo à distância.",
+  "Que a esperança tenha sempre uma janela aberta.",
+  "Um pequeno detalhe pode mudar toda a paisagem.",
+  "Há carinho escondido nos gestos mais simples.",
+  "Que nunca falte um lugar para descansar.",
+  "Às vezes, continuar já é uma forma de florescer.",
+  "Existem belezas que só aparecem devagar.",
+  "Que a calma acompanhe seus passos.",
+  "Mesmo longe, certas lembranças aquecem.",
+  "Deixe que a vida surpreenda você com suavidade."
+];
+
+const legacyPhraseBank = phraseWhispers.flatMap(whisper =>
+  phraseOpenings.flatMap(opening =>
+    phraseMiddles.flatMap(middle =>
+      phraseEndings.map(ending => `${opening} ${middle} ${ending} ${whisper}`)
+    )
+  )
+);
+
+const phraseOpeningsNew = [
+  "Quando a manhã chega devagar", "Quando a tarde encontra uma janela aberta",
+  "Nos dias em que o céu parece distante", "Quando o silêncio pousa sobre a casa",
+  "No intervalo entre uma coisa e outra", "Quando a chuva visita o jardim",
+  "Nas horas tranquilas do fim do dia", "Quando a luz atravessa as folhas",
+  "Ao caminhar sem destino certo", "Quando o vento muda de direção",
+  "Nas manhãs que começam sem pressa", "Quando a noite chega mansamente",
+  "Em meio aos pequenos acontecimentos", "Quando o mundo parece apressado",
+  "Ao encontrar um instante de sossego", "Quando uma lembrança vem de longe",
+  "Nas pausas que quase passam despercebidas", "Quando a primavera toca a terra",
+  "Ao olhar com atenção para o caminho", "Quando o dia abre espaço para o novo"
+];
+
+const phraseMiddlesNew = [
+  "o mundo parece respirar com mais calma", "as pequenas coisas voltam a ter voz",
+  "uma esperança discreta encontra lugar", "a beleza aparece sem fazer alarde",
+  "o coração encontra espaço para descansar", "a vida revela um detalhe inesperado",
+  "até o silêncio parece guardar ternura", "um pensamento leve encontra abrigo",
+  "o caminho se torna um pouco mais claro", "a calma chega sem pedir explicações",
+  "as lembranças ganham contornos suaves", "o instante parece durar um pouco mais",
+  "a gentileza encontra novos caminhos", "o simples recupera seu brilho",
+  "a imaginação abre uma janela tranquila", "o que parecia distante fica mais perto",
+  "a delicadeza se espalha pelos detalhes", "a esperança aprende a caminhar devagar",
+  "o cotidiano mostra sua beleza escondida", "um novo começo encontra espaço"
+];
+
+const phraseEndingsNew = [
+  "Que você possa guardar um pouco dessa calma.", "Nem tudo precisa florescer ao mesmo tempo.",
+  "Há beleza também no que cresce em silêncio.", "Que o dia lhe ofereça uma surpresa gentil.",
+  "O simples também merece ser celebrado.", "Às vezes, uma pausa já muda a paisagem.",
+  "Que haja espaço para respirar e recomeçar.", "Até os pequenos passos fazem parte do caminho.",
+  "A vida também acontece nesses instantes quietos.", "Que a ternura acompanhe seus próximos passos.",
+  "Algumas coisas bonitas chegam sem aviso.", "O tempo guarda lugar para muitas possibilidades.",
+  "Que você encontre beleza no que já está aqui.", "Há dias que pedem apenas um pouco de leveza.",
+  "O mundo fica maior quando olhamos com cuidado.", "Que a esperança encontre uma janela aberta.",
+  "Toda estação tem seu modo de florescer.", "O caminho continua, mesmo quando seguimos devagar.",
+  "Que este instante possa ser suficiente por hoje.", "E há sempre algo novo para descobrir."
+];
+
+const phraseBank = phraseOpeningsNew.flatMap(opening =>
+  phraseMiddlesNew.flatMap(middle =>
+    phraseEndingsNew.map(ending => `${opening}, ${middle}. ${ending}`)
+  )
+);
+const PHRASE_MAP_KEY = "lilium-unique-phrases-v1";
+let phraseAssignments = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(PHRASE_MAP_KEY)) || { next: 0, byId: {} };
+  } catch {
+    return { next: 0, byId: {} };
+  }
+})();
+
+function uniquePhraseFor(id) {
+  const saveAssignments = () =>
+    localStorage.setItem(PHRASE_MAP_KEY, JSON.stringify(phraseAssignments));
+
+  const existing = phraseAssignments.byId[id];
+
+  if (Object.prototype.hasOwnProperty.call(phraseAssignments.byId, id)) {
+    if (typeof existing === "number") {
+      const oldPhrase = legacyPhraseBank[existing] || `Uma lembrança antiga do jardim, número ${existing + 1}.`;
+      phraseAssignments.byId[id] = oldPhrase;
+      saveAssignments();
+      return oldPhrase;
+    }
+    return existing;
+  }
+
+  const used = new Set(
+    Object.values(phraseAssignments.byId).map(value =>
+      typeof value === "number" ? legacyPhraseBank[value] : value
+    ).filter(Boolean)
+  );
+
+  let index = Math.max(0, Number(phraseAssignments.next) || 0);
+  while (index < phraseBank.length && used.has(phraseBank[index])) index++;
+
+  const phrase = index < phraseBank.length
+    ? phraseBank[index]
+    : `O jardim ainda guarda uma descoberta inédita: mensagem número ${index + 1}.`;
+
+  phraseAssignments.byId[id] = phrase;
+  phraseAssignments.next = index + 1;
+  saveAssignments();
+  return phrase;
+}
 const rareMessages = [
   "Você encontrou um lírio raro. Que a vida também surpreenda você assim: sem aviso, com beleza e no momento certo.",
   "Entre tantas flores, esta guardou um pensamento só dela: há coisas bonitas que acontecem enquanto seguimos caminhando.",
@@ -37,13 +155,6 @@ function hash(x, y, salt = 0) {
   const n = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7 + 9182.31) * 43758.5453;
   return n - Math.floor(n);
 }
-function messageFor(gx, gy, rare) {
-  if (rare) return rareMessages[Math.floor(hash(gx, gy, 91) * rareMessages.length)];
-  const a = Math.floor(hash(gx, gy, 1) * phraseOpenings.length);
-  const b = Math.floor(hash(gx, gy, 2) * phraseMiddles.length);
-  const c = Math.floor(hash(gx, gy, 3) * phraseEndings.length);
-  return `${phraseOpenings[a]} ${phraseMiddles[b]} ${phraseEndings[c]}`;
-}
 function flowerAt(gx, gy) {
   const rare = hash(gx, gy, 44) > 0.982;
   return {
@@ -53,7 +164,7 @@ function flowerAt(gx, gy) {
     scale: 0.65 + hash(gx, gy, 6) * 0.52,
     angle: hash(gx, gy, 7) * 0.45 - 0.22,
     tone: Math.floor(hash(gx, gy, 8) * 5),
-    phrase: messageFor(gx, gy, rare)
+    phrase: null
   };
 }
 
@@ -268,7 +379,7 @@ function App() {
       const rect = e.currentTarget.getBoundingClientRect();
       const f = flowerAtPointer(e.clientX - rect.left, e.clientY - rect.top);
       if (f) {
-        setSelected(f);
+        setSelected({ ...f, phrase: uniquePhraseFor(f.id) });
         setFound(old => old.includes(f.id) ? old : [...old, f.id]);
       }
     }
@@ -313,7 +424,7 @@ function App() {
 
   const savedFlowers = found.map(id => {
     const [gx, gy] = id.split(",").map(Number);
-    return flowerAt(gx, gy);
+    return { ...flowerAt(gx, gy), phrase: uniquePhraseFor(id) };
   });
 
   return (
@@ -379,3 +490,6 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<React.StrictMode><App /></React.StrictMode>);
+
+
+
