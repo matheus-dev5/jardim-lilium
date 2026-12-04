@@ -111,37 +111,32 @@ let phraseAssignments = (() => {
 })();
 
 function uniquePhraseFor(id) {
-  const saveAssignments = () =>
-    localStorage.setItem(PHRASE_MAP_KEY, JSON.stringify(phraseAssignments));
+  const [gxText, gyText] = String(id).split(",");
+  const gx = BigInt(gxText || "0");
+  const gy = BigInt(gyText || "0");
 
-  const existing = phraseAssignments.byId[id];
+  const encodeSigned = n => n >= 0n ? n * 2n : (-n * 2n) - 1n;
+  const a = encodeSigned(gx);
+  const b = encodeSigned(gy);
+  const code = ((a + b) * (a + b + 1n)) / 2n + b;
 
-  if (Object.prototype.hasOwnProperty.call(phraseAssignments.byId, id)) {
-    if (typeof existing === "number") {
-      const oldPhrase = legacyPhraseBank[existing] || `Uma lembrança antiga do jardim, número ${existing + 1}.`;
-      phraseAssignments.byId[id] = oldPhrase;
-      saveAssignments();
-      return oldPhrase;
-    }
-    return existing;
-  }
+  const pick = (items, offset) =>
+    items[Number((code + BigInt(offset)) % BigInt(items.length))];
 
-  const used = new Set(
-    Object.values(phraseAssignments.byId).map(value =>
-      typeof value === "number" ? legacyPhraseBank[value] : value
-    ).filter(Boolean)
-  );
-
-  let index = Math.max(0, Number(phraseAssignments.next) || 0);
-  while (index < phraseBank.length && used.has(phraseBank[index])) index++;
-
-  const phrase = index < phraseBank.length
-    ? phraseBank[index]
-    : `O jardim ainda guarda uma descoberta inédita: mensagem número ${index + 1}.`;
+  const opening = pick(phraseOpeningsNew, 0);
+  const middle = pick(phraseMiddlesNew, 1);
+  const ending = pick(phraseEndingsNew, 2);
+  const phrase =
+    opening + ", " + middle + ". " + ending +
+    " O jardim guarda esta descoberta sob o número " + code + ".";
 
   phraseAssignments.byId[id] = phrase;
-  phraseAssignments.next = index + 1;
-  saveAssignments();
+  phraseAssignments.next = Number(code % 2147483647n) + 1;
+
+  try {
+    localStorage.setItem(PHRASE_MAP_KEY, JSON.stringify(phraseAssignments));
+  } catch {}
+
   return phrase;
 }
 const rareMessages = [
@@ -490,6 +485,9 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<React.StrictMode><App /></React.StrictMode>);
+
+
+
 
 
 
